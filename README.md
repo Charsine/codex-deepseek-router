@@ -1,14 +1,14 @@
-# Codex DeepSeek Router v1.5
+# Codex DeepSeek Router v1.6
 
-将常规任务自动分流给 DeepSeek Harness（DSH），由 GPT/Codex 负责规划、敏感内容、质量复核和故障接管。Windows 原生 PowerShell；macOS / Linux 原生 Shell，不额外要求 Python、Node.js、Git 或 GitHub CLI（但 DSH 自身的安装方式可能有自己的依赖）。
+以可模块化维护的全局规则及原生 Shell 调用层，将一般任务自动委派给 DeepSeek，GPT/Codex 负责判断、隐私检查、复杂任务、验收与故障接管。Windows 使用 PowerShell，macOS/Linux 使用 POSIX Shell；不依赖 Python、Node.js、Git 或 GitHub CLI（DSH 自身依赖除外）。
 
 ## 1. 手动安装 DeepSeek Harness
 
-从 [DeepSeek Harness 官方页面](https://www.deepseek.com/harness/) 或 [官方仓库](https://github.com/deepseek-ai/deepseek-harness) 按对应系统说明手动安装。桌面版可通过 Manage dsh Command 将 CLI 加入 PATH；Linux 按官方提供的 CLI 安装方式操作。运行 `dsh --version` 确认。路由脚本不会安装、下载或修改 Harness。
+从 [DeepSeek Harness 官网](https://www.deepseek.com/harness/) 或 [官方仓库](https://github.com/deepseek-ai/deepseek-harness) 按对应操作系统说明安装，并启用 CLI（桌面版可使用 Manage dsh Command）。打开终端执行 `dsh --version` 确认。路由器不会安装、升级或卸载 DSH。
 
 ## 2. 一键全流程安装 / 升级
 
-直接在系统终端执行；无需事先下载脚本。以下远程命令仅适用于公开仓库，请确认来源由你控制。每次运行都是安装或升级，保留自定义词库与其他全局规则。
+直接在系统终端执行，无需预先下载文件。命令访问公开仓库的 main 分支；请先审阅源代码，只信任自己控制的仓库。重复运行即可升级。
 
 **Windows PowerShell 5.1 / 7：**
 
@@ -22,23 +22,23 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/install.sh)
 ```
 
-自动完成：
+安装过程：
 
-1. 检查手动安装的 DSH CLI，不存在时提示，GPT 仍可处理任务。
-2. 下载仓库中必要的规则、脚本、模块到临时目录。
-3. 从上游下载并验证词库，生成本地复核词库。
-4. 合并 Codex 全局 AGENTS.md，备份已有规则。
-5. 配置每周日 03:00 本地时间自动更新任务（若系统不支持，降级为手动更新）。
-6. 检查已有 DEEPSEEK_API_KEY 和本地凭据；通过 DeepSeek 官方 GET /models 接口进行认证验证（无推理请求，不提交提示词）。已验证的凭据直接复用；缺失或明确认证失败时，提示输入新的 API Key（输入隐藏）。若网络或服务异常，保留现有凭据，恢复后重新执行安装命令。
-7. Windows 写入当前用户 DEEPSEEK_API_KEY 环境变量；Unix 将密钥保存在权限 0600 的用户凭据文件，规则调用 DSH 时在对应进程中导出 DEEPSEEK_API_KEY，无需修改 Shell 登录配置。安装进程不能修改父 Shell 的环境。
+1. 检查 DSH CLI；缺少时提示，纯文本任务仍可使用官方 API。
+2. 下载并安装独立模块、调用层及维护脚本。
+3. 从词库来源下载并校验最新数据；失败时保留可用旧库，首次无可用词库则不激活路由。
+4. 合并 Codex 全局 AGENTS.md 的受管理区块，保留其他规则。
+5. 配置每周日 03:00 的本地维护（词库更新及过期会话清理）。
+6. 检查现有 DEEPSEEK_API_KEY 和本地凭据，通过官方 GET /models 接口认证（不发送提示词）。若缺失或明确认证失败，提示安全输入 API Key；网络或服务异常时保留旧配置，恢复后重新运行安装命令。
+7. Windows 配置当前用户环境变量；macOS/Linux 使用权限 0600 的本地凭据文件，调用时注入子进程环境变量，不污染 Shell 登录配置。
 
-从 [DeepSeek API 平台](https://platform.deepseek.com/api_keys) 申请 Key。凭据保存在 `~/.config/deepseek-routing/api-key`（Windows 继承用户目录 ACL），不是加密密码库，不应同步或上传。
+在 [DeepSeek API 平台](https://platform.deepseek.com/api_keys) 创建 Key。凭据保存在 `~/.config/deepseek-routing/api-key`，Windows 继承用户目录权限。不要提交到 Git、网盘或聊天中。远程执行脚本和 DSH 本身需要可信；本工具不能替代操作系统的安全边界。
 
-安装完成后重启 Codex，开启新会话。测试时可请求整理 TCP 握手流程，观察 DS 委派、DS 返回和 GPT 复核记录。若 DSH、API、网络或隐私筛查不可用，由 GPT 接管。
+安装完成后重启 Codex，开启**新对话**。旧对话可能仍持有旧规则。
 
 ## 3. 一键更新关键词
 
-**Windows PowerShell：**
+**Windows：**
 
 ```powershell
 & ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/Update-Keywords.ps1').Content))
@@ -50,11 +50,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-rout
 bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/update-keywords.sh)
 ```
 
-## 4. 一键配置关键词定期更新
+## 4. 一键配置每周维护任务
 
-全流程安装已经自动配置。此入口用于手动重建或补配定时任务。
+全流程安装已尝试自动配置。可单独执行以下命令重建每周日 03:00（本地时间）维护任务。词库更新与历史清理相互独立，更新失败不会阻止清理。
 
-**Windows PowerShell：**
+**Windows：**
 
 ```powershell
 & ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/Schedule-Keywords.ps1').Content))
@@ -66,11 +66,13 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-rout
 bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/schedule-keywords.sh)
 ```
 
-周日 03:00（本地时区）：Windows 使用任务计划程序（当前用户登录时），macOS 使用 LaunchAgent，Linux 使用用户 crontab。缺少调度器、后台服务或用户权限时手动运行第 3 节，不需要为路由器提升权限。
+Windows 使用任务计划程序（当前用户），macOS 使用 LaunchAgent，Linux 使用用户 crontab。若系统缺少对应组件或权限不足，不要求提权；降级为手动更新。路由器在正常委派时也会每日尝试一次清理。
 
 ## 5. 一键卸载
 
-**Windows PowerShell：**
+默认移除受管理的全局规则和定期任务，保留已有会话、模块、词库、备份及 API 凭据；不卸载 DSH。成功停止定期任务后不再定期清理，未来重装可继续恢复未过期的历史。重启 Codex 生效。
+
+**Windows：**
 
 ```powershell
 & ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/Uninstall.ps1').Content))
@@ -82,35 +84,76 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-rout
 bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/uninstall.sh)
 ```
 
-卸载移除本工具管理的全局规则区块及定时任务，保留其他规则、备份、自定义词库和密钥，不卸载 DSH。重启 Codex 生效。密钥若另有使用，不应随路由器卸载而删除。
+若明确希望同时删除路由器管理的所有历史（不可恢复），使用以下命令；不要同时运行会话。忙碌或异常记录可能被跳过，应检查输出。不会删除 DSH 自己原有的会话，也不能从服务端删除已提交数据。
 
-## 6. 下载到本机执行（备选）
+**Windows：**
 
-在仓库中下载对应单个脚本或完整 ZIP。无需下载全部脚本；单独安装脚本将自动取得必要的模块，其余三个入口直接操作本机已安装路由器。Windows 在脚本所在目录执行 `& .\Install.ps1`；macOS/Linux 执行 `sh ./install.sh`。其他三个脚本同理：
+```powershell
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/Uninstall.ps1').Content)) -PurgeHistory
+```
 
-| 用途 | Windows | macOS / Linux |
+**macOS / Linux：**
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Charsine/codex-deepseek-router/main/uninstall.sh) --purge-history
+```
+
+## 6. 日常使用
+
+继续在 ChatGPT/Codex 桌面版工作，无需主动切换模型。规则优先委派低风险、可独立验证的任务。例：
+
+- “解释 TCP 三次握手并整理成教学笔记。”
+- “在这个工作区为现有接口补充单元测试。”（文件访问需要明确授权、非敏感工作区。）
+- “接着完成刚才的 unit-tests 任务。”（同一明确任务才可续接。）
+
+| 后端 | 用途 | 上下文 |
 |---|---|---|
-| 全流程安装或升级 | Install.ps1 | install.sh |
-| 关键词更新 | Update-Keywords.ps1 | update-keywords.sh |
-| 配置定期更新 | Schedule-Keywords.ps1 | schedule-keywords.sh |
-| 卸载 | Uninstall.ps1 | uninstall.sh |
+| DSH | 明确授权的非敏感工作区内的读取、修改及验证 | 每个任务独立 DSH_HOME，按原 Session ID 续接 |
+| 官方纯文本 API | 普通文本任务；当前未能可靠证明 DSH 的纯文本模式关闭所有额外工具和内容加载 | 本地保存已验收的消息历史，续接时仅发送该任务的历史 |
+| GPT | 高难任务、敏感内容、无法验证授权或隔离、拒答及故障接管 | 当前 ChatGPT 对话 |
 
-已有安装的本地脚本也在 `~/.codex/prompt-modules/deepseek`，设置 CODEX_HOME 时使用对应目录。可离线运行已安装卸载入口；更新及首次安装仍需联网。Windows 执行策略阻止脚本时请按系统策略处理，不降低组织安全策略。
+GPT 在每次委派前展示分流理由、任务范围和后端，在返回后展示实际状态、耗时、可取得的 Token、验收及接管决定。未知计量不虚构。网络错误首次失败后最多重连三次（2/4/8 秒），写入任务先检查实际文件变化；一般质量问题最多修正一次；明确拒答直接交给 GPT。所有输出由 GPT 验收，必要时检查代码差异、测试并修正。
 
-## 7. 管理词库与模块
+这依赖 Codex 遵循全局规则，不是 ChatGPT 平台级自动路由或硬网络防火墙，无法强制所有对话都执行脚本或保证节省固定比例的额度。
 
-词库位置：`~/.codex/prompt-modules/deepseek/Keywords`（若设置 CODEX_HOME，目录随之变化）。
+## 7. 会话持久化、隐私与模块
 
-- `upstream-review.txt`：安装或更新时从 [chinese-keywords](https://github.com/jasonqng/chinese-keywords) 的历史研究 CSV 生成，不随仓库分发；仅作为 REVIEW。更新失败保留旧词库；首次下载失败或本地词库不完整时禁止委派。
-- `local-block-terms.txt`、`local-review-terms.txt`：可选个人词库，每行一词，# 开头为注释，兼容旧版 block-terms.txt 和 review-terms.txt。自动更新不会覆盖。
-- 本地扫描器只返回 CLEAR / REVIEW / BLOCK / ERROR 状态，不调用模型或上传词库。语义不确定时由 GPT 接管；词库不能保证全覆盖，也不是 DeepSeek 官方审核词表。
+默认目录：`~/.codex/prompt-modules/deepseek`（自定义 CODEX_HOME 时使用其对应目录）。
 
-独立规则模块在 `Modules` 中。重新运行全流程脚本可升级并重建仓库版本；若自己编辑了已安装模块，则可通过内部管理器的 Build 操作重建。内部工具位于仓库 `internal`，不是面向用户的安装入口。非空 AGENTS.override.md 或超出保守 24 KiB 字节预算时停止合并，不覆盖其他规则。
+| 位置 | 用途 |
+|---|---|
+| Modules/00-routing.md | 分流原则 |
+| Modules/10-privacy.md | 隐私判断 |
+| Modules/20-execution.md | 调用、故障处理与验收 |
+| Modules/30-session-management.md | 会话复用与生命周期 |
+| Keywords/upstream-review.txt | 每周从 [chinese-keywords](https://github.com/jasonqng/chinese-keywords) 历史研究数据更新的候选词；命中进入复核 |
+| Keywords/local-block-terms.txt | 可自行维护的硬拦截词，每行一个 |
+| Keywords/local-review-terms.txt | 可自行维护的复核词，每行一个 |
+| State/Records | 随机任务 ID、范围、后端、状态、最近使用时间、最近运行元数据 |
+| State/Sessions | 隔离 DSH 会话及 API 消息历史、待验收答案 |
+| State/Locks | 会话并发锁 |
 
-## 8. 故障与最小环境
+只有同一真实工作区、同一明确任务、同一模式、同一后端、已经 GPT 验收的会话才能显式续接。不同任务不共享历史。30 天未使用即不可续接；每周维护和正常运行时的每日清理删除符合条件的路由器自有历史。状态不可写时只允许临时、不可复用的调用或交由 GPT。临时历史也应当按本机敏感数据对待。
 
-- 网络错误首次失败后最多额外重连三次；普通质量问题一次修正；明确拒答或敏感内容立即 GPT 接管。
-- macOS/Linux 依赖系统 curl、tar、awk、grep、sort、iconv 等基础命令；调度器缺失则手动更新。精简发行版缺少基础命令时停止相关功能并由 GPT 接管。
-- Shell 示例需要 Bash 或 Zsh 支持进程替换。没有 Bash 时可先下载脚本再用 POSIX sh 执行。
-- 本工具是提示规则及本地预检，不是强制网络代理或防火墙。不会保证所有任务都被分流，也无法保证敏感内容绝对不被发送。
-- 运行远程脚本前可以查看仓库源码；直接执行 main 分支意味着信任仓库当前版本。
+词库扫描在本机运行，不提交词库或命中原文；仅在命中 REVIEW 或语义不确定时进一步判断。词库不是官方审查标准，也无法覆盖所有敏感语义。涉及政治敏感内容、用户个人信息、工作保密信息、密钥、不可确认安全的内容一律由 GPT 处理。
+
+DSH 的 read-only/workspace-write 不是强文件读取隔离；其自主工具可能读取额外信息，所以只用于明确授权且非敏感的工作区。路由器尽力禁用额外会话日志上传和遥测，并验证相关配置；不能确认额外日志关闭时暂停，只有用户明确单次授权才可使用 DSH，且该次会话不复用。日志设置不能保证 DeepSeek 服务端不记录请求。禁止把真实任务信息、凭据或历史提交到本项目仓库。
+
+模块可在已安装目录中编辑，使用内部管理器的 Build 操作重建 AGENTS.md；安装/升级会以仓库版本覆盖模块并备份。非空 AGENTS.override.md 或生成结果超出 24 KiB 时停止合并，需手动处理。
+
+## 8. 下载到本机运行（可选）
+
+下载仓库 ZIP 或对应入口脚本，在所在目录运行；安装脚本独立下载时会取得必要模块，其余入口使用已安装目录。
+
+| 用途 | Windows | macOS/Linux |
+|---|---|---|
+| 安装/升级 | `& .\Install.ps1` | `sh ./install.sh` |
+| 更新词库 | `& .\Update-Keywords.ps1` | `sh ./update-keywords.sh` |
+| 配置维护 | `& .\Schedule-Keywords.ps1` | `sh ./schedule-keywords.sh` |
+| 卸载 | `& .\Uninstall.ps1` | `sh ./uninstall.sh` |
+
+无 Bash/Zsh 的 POSIX 环境采用下载后 `sh` 执行。Linux 最小化系统若缺少 curl、tar、awk、grep、sort、iconv 等基础工具，安全降级为 GPT 或手动维护，不安装额外运行时。
+
+## 9. 离线测试
+
+Windows：`pwsh -NoProfile -File tests/test-windows.ps1`；macOS/Linux：`sh tests/test-posix.sh`。测试使用伪造 DSH/API 响应与词库，不请求真实模型，不使用真实密钥。GitHub Actions 对三平台运行这些测试；具体兼容状态以实际测试结果为准。

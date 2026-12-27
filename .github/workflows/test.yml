@@ -1,0 +1,25 @@
+name: Router offline tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows mock tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/test-windows.ps1
+      - name: POSIX mock tests
+        if: runner.os != 'Windows'
+        shell: bash
+        run: sh tests/test-posix.sh
+

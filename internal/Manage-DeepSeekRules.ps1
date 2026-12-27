@@ -23,7 +23,7 @@ if($Action -ne 'Uninstall' -and (Test-Path -LiteralPath $override) -and (Get-Ite
 $old=if(Test-Path -LiteralPath $agents){[IO.File]::ReadAllText($agents)}else{''}
 $base=Get-Base $old
 if($Action -eq 'Install'){
-    $sourceFiles=@('Modules\00-routing.md','Modules\10-privacy.md','Modules\20-execution.md','Test-DeepSeekInput.ps1','Manage-DeepSeekRules.ps1','Setup-Api.ps1','manage.sh','scan.sh','setup-api.sh','Update-Keywords.ps1','update-keywords.sh','Schedule-Keywords.ps1','schedule-keywords.sh','Install.ps1','install.sh','Uninstall.ps1','uninstall.sh')
+    $sourceFiles=@('Modules\00-routing.md','Modules\10-privacy.md','Modules\20-execution.md','Modules\30-session-management.md','Invoke-DeepSeek.ps1','invoke-deepseek.sh','router-json.awk','json-quote.awk','Maintenance.ps1','maintenance.sh','Test-DeepSeekInput.ps1','Manage-DeepSeekRules.ps1','Setup-Api.ps1','manage.sh','scan.sh','setup-api.sh','Update-Keywords.ps1','update-keywords.sh','Schedule-Keywords.ps1','schedule-keywords.sh','Install.ps1','install.sh','Uninstall.ps1','uninstall.sh')
     $sourceRoot=if((Split-Path -Leaf $PSScriptRoot) -eq 'internal'){Split-Path -Parent $PSScriptRoot}else{$PSScriptRoot}
     $backupRoot=Join-Path $target ('backups\'+[Guid]::NewGuid().ToString('N'))
     foreach($rel in $sourceFiles){
@@ -47,7 +47,7 @@ if($Action -eq 'Uninstall'){
     if(-not $old.Contains($start)){Write-Output 'No managed block found. Nothing changed.'; return}
     $new=$base; if($new){$new+="`r`n"}
 } else {
-    foreach($required in @('Modules\00-routing.md','Modules\10-privacy.md','Modules\20-execution.md','Test-DeepSeekInput.ps1','Keywords\upstream-review.txt')){if(-not(Test-Path -LiteralPath (Join-Path $target $required))){throw "Missing installed file: $required"}}
+    foreach($required in @('Modules\00-routing.md','Modules\10-privacy.md','Modules\20-execution.md','Modules\30-session-management.md','Invoke-DeepSeek.ps1','invoke-deepseek.sh','router-json.awk','json-quote.awk','Maintenance.ps1','maintenance.sh','Test-DeepSeekInput.ps1','Keywords\upstream-review.txt')){if(-not(Test-Path -LiteralPath (Join-Path $target $required))){throw "Missing installed file: $required"}}
     $modules=@(Get-ChildItem -LiteralPath (Join-Path $target 'Modules') -File -Filter '*.md' | Sort-Object Name)
     $parts=@(foreach($m in $modules){[IO.File]::ReadAllText($m.FullName).Trim()})
     $block=$start+"`r`n`r`n"+($parts -join "`r`n`r`n")+"`r`n`r`n"+$end+"`r`n"

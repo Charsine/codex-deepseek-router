@@ -13,7 +13,7 @@ check_key(){
  case "$1" in sk-*) ;; *) return 1;; esac
  case "$1" in *[!A-Za-z0-9_-]*) return 1;; esac
  [ "${#1}" -ge 11 ] && [ "${#1}" -le 515 ] || return 1
- code=$(printf 'header = "Authorization: Bearer %s"\n' "$1" | curl --config - --silent --max-time 15 --output /dev/null --write-out '%{http_code}' https://api.deepseek.com/models) || return 2
+ code=$(printf 'header = "Authorization: Bearer %s"\n' "$1" | curl -q --config - --proto =https --max-redirs 0 --silent --max-time 15 --output /dev/null --write-out '%{http_code}' https://api.deepseek.com/models) || return 2
  case "$code" in 200) return 0;; 401|403) return 1;; *) return 2;; esac
 }
 key=; uncertain=0

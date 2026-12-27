@@ -21,13 +21,15 @@ if [ -z "$manager" ]; then
  sh "$repo/install.sh" "$@"
  exit $?
 fi
-skip_api=0; no_schedule=0
-for arg in "$@"; do
- case "$arg" in --skip-api) skip_api=1;; --no-schedule) no_schedule=1;; --upgrade) :;; *) echo "Unknown option: $arg" >&2; exit 1;; esac
+skip_api=0; no_schedule=0; input_csv=
+while [ "$#" -gt 0 ];do
+ case "$1" in --skip-api) skip_api=1;; --no-schedule) no_schedule=1;; --upgrade) :;; --input-csv) shift;[ "$#" -gt 0 ]||exit 1;input_csv=$1;; *) echo "Unknown option: $1" >&2;exit 1;;esac
+ shift
 done
-command -v dsh >/dev/null 2>&1 || echo 'DSH not found; install DeepSeek Harness and enable CLI manually. GPT will handle tasks meanwhile.' >&2
-sh "$manager" install --upgrade
+command -v dsh >/dev/null 2>&1 || echo 'DSH not found; install DeepSeek Harness and enable CLI manually. Text API or GPT can handle tasks meanwhile.' >&2
+if [ -n "$input_csv" ];then sh "$manager" install --upgrade --input-csv "$input_csv";else sh "$manager" install --upgrade;fi
 target=${CODEX_HOME:-"$HOME/.codex"}/prompt-modules/deepseek
+sh "$target/invoke-deepseek.sh" cleanup >/dev/null || echo "Persistent state unavailable; use one-shot calls or GPT." >&2
 if [ "$no_schedule" -eq 0 ]; then sh "$target/schedule-keywords.sh" || echo 'Weekly scheduling unavailable; run the scheduling script manually.' >&2; fi
 if [ "$skip_api" -eq 0 ]; then
  sh "$target/setup-api.sh" || echo 'API setup incomplete; GPT will take over.' >&2

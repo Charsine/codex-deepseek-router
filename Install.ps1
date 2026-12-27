@@ -22,10 +22,11 @@ if(!$manager){
 }
 if(!(Get-Command dsh -ErrorAction SilentlyContinue)){
     $fallback=Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd'
-    if(!(Test-Path -LiteralPath $fallback)){Write-Warning 'DSH not found. Install DeepSeek Harness manually and enable its CLI; GPT will handle tasks until available.'}
+    if(!(Test-Path -LiteralPath $fallback)){Write-Warning 'DSH not found. Install DeepSeek Harness manually and enable its CLI; Text API or GPT can handle tasks until available.'}
 }
 & $manager -Action Install -CodexHome $CodexHome -Upgrade -InputCsv $InputCsv
 $target=Join-Path $CodexHome 'prompt-modules\deepseek'
+try{& (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $target 'Invoke-DeepSeek.ps1') -Action Cleanup | Out-Null;if($LASTEXITCODE -ne 0){throw 'State initialization failed.'}}catch{Write-Warning 'Persistent state unavailable; use one-shot calls or GPT.'}
 if(!$NoSchedule){try{& (Join-Path $target 'Schedule-Keywords.ps1') -CodexHome $CodexHome}catch{Write-Warning 'Weekly task could not be configured. Run the scheduling script manually.'}}
 $credential=Join-Path $HOME '.config\deepseek-routing\api-key'
 if(!$SkipApi){

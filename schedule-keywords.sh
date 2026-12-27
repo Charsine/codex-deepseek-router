@@ -2,7 +2,7 @@
 set -eu
 umask 077
 home=${CODEX_HOME:-"$HOME/.codex"}
-updater=$home/prompt-modules/deepseek/update-keywords.sh
+updater=$home/prompt-modules/deepseek/maintenance.sh
 remove=0
 case "${1:-}" in --remove) remove=1;; '') ;; *) exit 1;; esac
 [ "$remove" -eq 1 ] || [ -f "$updater" ]
