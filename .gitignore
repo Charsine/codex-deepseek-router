@@ -1,0 +1,7 @@
+Keywords/
+*.bak-*
+backups/
+api-key
+.env
+*.log
+*.zip
