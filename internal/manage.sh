@@ -2,6 +2,8 @@
 set -eu
 umask 077
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+[ "$(basename "$here")" != internal ] || here=$(dirname "$here")
+source_path(){ if [ -f "$here/$1" ]; then printf "%s\n" "$here/$1"; else printf "%s\n" "$here/internal/$1"; fi; }
 action=${1:-}; [ "$#" -gt 0 ] && shift
 case "$action" in install|build|uninstall) ;; *) echo 'Usage: sh manage.sh install|build|uninstall [--home PATH] [--upgrade]' >&2; exit 1;; esac
 home=${CODEX_HOME:-"$HOME/.codex"}; upgrade=0
@@ -19,10 +21,10 @@ if [ -f "$agents" ]; then
 else : > "$tmp/base"; fi
 files='Modules/00-routing.md Modules/10-privacy.md Modules/20-execution.md Manage-DeepSeekRules.ps1 Test-DeepSeekInput.ps1 Setup-Api.ps1 manage.sh scan.sh setup-api.sh Update-Keywords.ps1 update-keywords.sh Schedule-Keywords.ps1 schedule-keywords.sh Install.ps1 install.sh Uninstall.ps1 uninstall.sh'
 if [ "$action" = install ]; then
- for rel in $files; do [ -f "$here/$rel" ] || { echo "Missing: $rel" >&2; exit 1; }; if [ -f "$target/$rel" ] && ! cmp -s "$here/$rel" "$target/$rel" && [ "$upgrade" -eq 0 ]; then echo "Existing file differs: $rel; use --upgrade." >&2; exit 1; fi; done
+ for rel in $files; do [ -f "$(source_path "$rel")" ] || { echo "Missing: $rel" >&2; exit 1; }; if [ -f "$target/$rel" ] && ! cmp -s "$(source_path "$rel")" "$target/$rel" && [ "$upgrade" -eq 0 ]; then echo "Existing file differs: $rel; use --upgrade." >&2; exit 1; fi; done
  backup=$target/backups/$(date -u +%Y%m%dT%H%M%SZ)-$$
  for rel in $files; do
-  src=$here/$rel; dest=$target/$rel
+  src=$(source_path "$rel"); dest=$target/$rel
   if [ -f "$dest" ]; then
    cmp -s "$src" "$dest" && continue
    case "$rel" in Keywords/*) continue;; esac
@@ -32,7 +34,7 @@ if [ "$action" = install ]; then
  done
 fi
 if [ "$action" = install ]; then
- if ! sh "$target/update-keywords.sh"; then
+ if ! KEYWORD_DIR="$target/Keywords" sh "$target/update-keywords.sh"; then
   [ -s "$target/Keywords/upstream-review.txt" ] || { echo 'Initial keyword download failed; routing not activated.' >&2; exit 1; }
   echo 'Previous keyword cache retained.' >&2
  fi

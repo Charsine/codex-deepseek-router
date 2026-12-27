@@ -2,7 +2,9 @@
 set -eu
 umask 077
 here=$(CDPATH= cd "$(dirname "$0")" && pwd)
-dir=${KEYWORD_DIR:-$here/Keywords}
+default=${CODEX_HOME:-"$HOME/.codex"}/prompt-modules/deepseek/Keywords
+[ ! -f "$here/manage.sh" ] || default=$here/Keywords
+dir=${KEYWORD_DIR:-$default}
 source='https://raw.githubusercontent.com/jasonqng/chinese-keywords/master/csv/no-dummy-vars-for-categories-and-themes_only-sensitive-words.csv'
 mkdir -p "$dir"
 tmp=$(mktemp "$dir/.download.XXXXXXXX"); stage=$(mktemp "$dir/.review.XXXXXXXX")
@@ -18,7 +20,8 @@ awk '
  else{i=index(s,",");if(!i)next;out=substr(s,1,i-1)};
  rest=substr(s,i+1);if(rest!~/^1,/)next;gsub(/^[[:space:]\"]+|[[:space:]\"]+$/, "",out);
  if(length(out)<3||length(out)>600||out~/^[0-9]+$/||out~/^#/||out~/[[:cntrl:]]/)next;print out}
- ' "$tmp" | LC_ALL=C sort -u > "$stage"
+ ' "$tmp" > "$stage"
+LC_ALL=C sort -u -o "$stage" "$stage"
 count=$(wc -l < "$stage" | tr -d '[:space:]')
 [ "$count" -ge 100 ] && [ "$count" -le 50000 ] || { echo 'Invalid upstream list; previous valid list retained.' >&2; exit 1; }
 mv "$stage" "$dir/upstream-review.txt"

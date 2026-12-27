@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
-here=$(CDPATH= cd "$(dirname "$0")" && pwd)
-sh "$here/manage.sh" uninstall
-sh "$here/schedule-keywords.sh" --remove
+target=${CODEX_HOME:-"$HOME/.codex"}/prompt-modules/deepseek
+[ -f "$target/manage.sh" ] || { echo 'No installed routing manager found.'; exit 0; }
+sh "$target/manage.sh" uninstall
+sh "$target/schedule-keywords.sh" --remove

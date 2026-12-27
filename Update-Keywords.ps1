@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([string]$KeywordDir=(Join-Path $PSScriptRoot 'Keywords'),[string]$InputCsv)
+param([string]$KeywordDir,[string]$InputCsv)
+if(!$KeywordDir){$KeywordDir=if($PSScriptRoot -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Manage-DeepSeekRules.ps1'))){Join-Path $PSScriptRoot 'Keywords'}else{Join-Path $(if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'}) 'prompt-modules\deepseek\Keywords'}}
 $ErrorActionPreference='Stop'
 $source='https://raw.githubusercontent.com/jasonqng/chinese-keywords/master/csv/no-dummy-vars-for-categories-and-themes_only-sensitive-words.csv'
 $utf8=[Text.UTF8Encoding]::new($false)
