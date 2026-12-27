@@ -1,4 +1,5 @@
 $ErrorActionPreference='Stop'
+if($env:MOCK_DSH_MARKER){[IO.File]::AppendAllText($env:MOCK_DSH_MARKER,"called`n")}
 if($args -contains '--dump-config'){
  '- id: session-log-deepseek'
  '  config:'
@@ -17,6 +18,7 @@ $null=@($input)
 '{"type":"session","sessionId":"session-12345678-1234-1234-1234-123456789012"}'
 if($env:MOCK_DSH_REFUSE){'{"type":"final","sessionId":"session-12345678-1234-1234-1234-123456789012","reason":{"kind":"content_filter"},"answer":""}';exit 1}
 '{"type":"thinking","text":"never expose this intermediate event"}'
-'{"type":"final","sessionId":"session-12345678-1234-1234-1234-123456789012","reason":{"kind":"completed"},"answer":"Mock result"}'
+$answer=if($env:MOCK_DSH_OUTPUT_ERROR){'invalid'+[char]1}else{if($env:MOCK_DSH_ANSWER){$env:MOCK_DSH_ANSWER}else{'Mock result'}}
+@{type='final';sessionId=$sid;reason=@{kind='completed'};answer=$answer}|ConvertTo-Json -Compress -Depth 5
 exit 0
 

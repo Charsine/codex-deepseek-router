@@ -1,11 +1,25 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string[]]$InputFile,
-    [string]$KeywordDir = (Join-Path $PSScriptRoot 'Keywords'),
+    [string]$KeywordDir,
     [long]$MaxBytes = 8388608
 )
 $ErrorActionPreference = 'Stop'
 try {
+    # Resolve only after parameter binding (Windows PowerShell 5.1 -File).
+    if (-not $PSBoundParameters.ContainsKey('KeywordDir')) {
+        $scriptDir = $PSScriptRoot
+        if ([string]::IsNullOrWhiteSpace($scriptDir) -and $MyInvocation.MyCommand.Path) {
+            $scriptDir = [IO.Path]::GetDirectoryName($MyInvocation.MyCommand.Path)
+        }
+        if ([string]::IsNullOrWhiteSpace($scriptDir)) { throw 'Script directory unavailable.' }
+        $KeywordDir = Join-Path $scriptDir 'Keywords'
+    }
+    if ([string]::IsNullOrWhiteSpace($KeywordDir)) { throw 'Keyword directory unavailable.' }
+    $keywordItem = Get-Item -LiteralPath $KeywordDir -ErrorAction Stop
+    if (-not $keywordItem.PSIsContainer -or $keywordItem.PSProvider.Name -ne 'FileSystem') { throw 'Invalid keyword directory.' }
+    $KeywordDir = $keywordItem.FullName
+    if (-not (Test-Path -LiteralPath (Join-Path $KeywordDir 'upstream-review.txt') -PathType Leaf)) { throw 'Required keyword list missing.' }
     function Read-TextStrict([string]$Path, [long]$Limit) {
         $f = Get-Item -LiteralPath $Path -ErrorAction Stop
         if ($f.PSIsContainer -or $f.Length -gt $Limit) { throw 'Not a supported text input or size limit exceeded.' }

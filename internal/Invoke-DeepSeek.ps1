@@ -89,14 +89,14 @@ function Check-Files([string[]]$files,[bool]$approved){
  if(!(Test-Path -LiteralPath $scanner)){Stop-Run 'SCANNER_MISSING'}
  # Scanner calls exit; use separate process and array argument via repeated invocation.
  foreach($f in $files){
-  $null=& (Get-Process -Id $PID).Path -NoProfile -File $scanner -InputFile $f
+  $null=& (Get-Process -Id $PID).Path -NoProfile -File $scanner -InputFile $f -KeywordDir (Join-Path $root 'Keywords')
   $c=$LASTEXITCODE
   if($c -eq 10 -and !$approved){Stop-Run 'REVIEW_REQUIRED'}
   if($c -notin @(0,10)){Stop-Run 'PRIVACY_BLOCK'}
  }
 }
 function Check-Output($f){
- $null=& (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'Test-DeepSeekInput.ps1') -InputFile $f
+ $null=& (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $root 'Test-DeepSeekInput.ps1') -InputFile $f -KeywordDir (Join-Path $root 'Keywords')
  return $LASTEXITCODE
 }
 function Patch-Row($dump,$id){
@@ -227,7 +227,9 @@ try{
  if($Action -eq 'Retire'){Put (Join-Path $record 'status') 'retired';Emit @{status='RETIRED';taskId=$TaskId};exit 0}
  if($Action -eq 'Accept'){
   if((Get-Field $record 'status') -ne 'pending' -or !$SemanticChecked){Stop-Run 'ACCEPT_DENIED'}
-  if((Get-Field $record 'outputCheck') -eq '10' -and !$ReviewApproved){Stop-Run 'REVIEW_REQUIRED'}
+  $outputCheck=Get-Field $record 'outputCheck'
+  if($outputCheck -notin @('0','10')){Put (Join-Path $record 'status') 'retired';Stop-Run 'PRIVACY_BLOCK'}
+  if($outputCheck -eq '10' -and !$ReviewApproved){Stop-Run 'REVIEW_REQUIRED'}
   if((Get-Field $record 'backend') -eq 'api' -and (Get-Field $record 'reusable') -eq 'yes'){
    $pending=Join-Path $data 'pending-history.json'
    Put (Join-Path $data 'history.json') ([IO.File]::ReadAllText($pending));Remove-Item -LiteralPath $pending

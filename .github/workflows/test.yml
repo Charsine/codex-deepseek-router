@@ -18,6 +18,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: pwsh -NoProfile -File tests/test-windows.ps1
+      - name: Windows privacy regression (PowerShell 5.1 and 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -File tests/test-privacy-windows.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File tests/test-privacy-windows.ps1
+          exit $LASTEXITCODE
       - name: POSIX mock tests
         if: runner.os != 'Windows'
         shell: bash

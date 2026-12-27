@@ -157,3 +157,5 @@ DSH 的 read-only/workspace-write 不是强文件读取隔离；其自主工具�
 ## 9. 离线测试
 
 Windows：`pwsh -NoProfile -File tests/test-windows.ps1`；macOS/Linux：`sh tests/test-posix.sh`。测试使用伪造 DSH/API 响应与词库，不请求真实模型，不使用真实密钥。GitHub Actions 对三平台运行这些测试；具体兼容状态以实际测试结果为准。
+
+Windows 隐私预检修复：输入及输出扫描显式使用已安装模块的 `Keywords` 目录；扫描器省略该参数时在脚本正文解析默认路径。路径或必需词库无效时返回 ERROR（30），且 `ReviewApproved` 不能放行 BLOCK 或 ERROR。可分别运行 `powershell.exe -NoProfile -File tests/test-privacy-windows.ps1` 和 `pwsh -NoProfile -File tests/test-privacy-windows.ps1` 回归验证。测试支持 `-TempBase` 指定较短的临时根目录，以避免 Windows PowerShell 5.1 传统路径长度限制。
