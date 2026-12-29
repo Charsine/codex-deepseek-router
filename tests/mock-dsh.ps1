@@ -1,4 +1,5 @@
 $ErrorActionPreference='Stop'
+if($env:DEEPSEEK_BASE_URL -ne 'https://api.deepseek.com/anthropic'){throw 'Wrong Harness endpoint'}
 if($env:MOCK_DSH_MARKER){[IO.File]::AppendAllText($env:MOCK_DSH_MARKER,"called`n")}
 if($args -contains '--dump-config'){
  '- id: session-log-deepseek'

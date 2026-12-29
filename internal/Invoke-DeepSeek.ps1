@@ -116,7 +116,7 @@ function Dsh-Call($dsh,$cwd,$dshHome,$file,$resume){
  try{
   $env:DSH_HOME=$dshHome;$env:DSH_AGENTS_HOME=Join-Path $dshHome 'router-agents'
   $env:DSH_TELEMETRY_MODE='DISABLED';$env:DSH_TELEMETRY_DISABLED='1'
-  $env:DEEPSEEK_BASE_URL='https://api.deepseek.com';$env:DEEPSEEK_API_KEY=$script:key
+  $env:DEEPSEEK_BASE_URL='https://api.deepseek.com/anthropic';$env:DEEPSEEK_API_KEY=$script:key
   $OutputEncoding=$utf8
   Push-Location -LiteralPath $cwd
   try{

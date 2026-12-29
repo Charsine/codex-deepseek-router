@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+[ "${DEEPSEEK_BASE_URL:-}" = https://api.deepseek.com/anthropic ] || { echo "Wrong Harness endpoint" >&2; exit 2; }
 for a in "$@";do
  if [ "$a" = --dump-config ];then
   printf '%s\n' '- id: session-log-deepseek' '  config:'

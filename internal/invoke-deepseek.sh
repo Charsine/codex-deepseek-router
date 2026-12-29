@@ -159,7 +159,7 @@ else
 - id: agent-instructions
   disabled: true
 '
- export DSH_HOME="$home" DSH_AGENTS_HOME="$home/router-agents" DSH_TELEMETRY_MODE=DISABLED DSH_TELEMETRY_DISABLED=1 DEEPSEEK_BASE_URL=https://api.deepseek.com DEEPSEEK_API_KEY="$key"
+ export DSH_HOME="$home" DSH_AGENTS_HOME="$home/router-agents" DSH_TELEMETRY_MODE=DISABLED DSH_TELEMETRY_DISABLED=1 DEEPSEEK_BASE_URL=https://api.deepseek.com/anthropic DEEPSEEK_API_KEY="$key"
  (cd "$scope"&&dsh --profile headless --patch "$patch" --dump-config > "$scratch/config" 2>/dev/null)||fail DSH_CONFIG_UNVERIFIED
  row(){ awk -v id="$1" '$0 ~ "^[ \t]*-[ \t]+id:[ \t]*" id "[ \t]*$" {seen++;on=1;next} on&&$0~/^[ \t]*-[ \t]+id:/ {on=0} on{print} END{if(seen!=1)exit 2}' "$scratch/config"; }
  row agent-instructions > "$scratch/instructions"||fail DSH_CONTEXT_UNVERIFIED
